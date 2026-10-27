@@ -6,6 +6,7 @@ import br.com.sankhya.extensions.actionbutton.Registro;
 import br.com.sankhya.jape.core.JapeSession;
 import br.com.sankhya.model.Anexo;
 import br.com.sankhya.model.ModeloEmail;
+import br.com.sankhya.service.AnexoNotaService;
 import br.com.sankhya.service.AnexoService;
 import br.com.sankhya.service.EmailService;
 import br.com.sankhya.service.ModeloEmailQueryService;
@@ -24,12 +25,16 @@ import java.util.List;
  * 2. CODMODELO vazio → assunto/corpo vêm do próprio registro (ASSUNTO/CORPO);
  * 3. Sem CODSMTP no modelo → usa a conta SMTP padrão (TSISMTP.PADRAO = 'S').
  *
+ * Anexos: antes do envio, os anexos da nota vinculada (AD_TCPEDE.NUNOTA) são copiados
+ * para AD_TCPANX via {@link AnexoNotaService}; depois todos os anexos do envio são enviados.
+ *
  * @author Felipe Salles Lopes (felipe.lopes@sankhya.com.br)
  */
 public class BotaoEnviaEmail implements AcaoRotinaJava {
 
     private final EmailService emailService = new EmailService();
     private final AnexoService anexoService = new AnexoService();
+    private final AnexoNotaService anexoNotaService = new AnexoNotaService();
     private final ModeloEmailQueryService modeloEmailQueryService = new ModeloEmailQueryService();
 
     @Override
@@ -63,13 +68,18 @@ public class BotaoEnviaEmail implements AcaoRotinaJava {
             // 2. Monta o modelo de e-mail
             ModeloEmail modelo = montarModelo(ctx, codModelo, assunto, corpo);
 
-            // 3. Busca os anexos (bytes já carregados em memória)
+            // 3a. Copia os anexos da nota vinculada (AD_TCPEDE.NUNOTA) para AD_TCPANX.
+            //     Sem nota vinculada ou sem anexos na nota: não faz nada.
+            int anexosCopiados = anexoNotaService.copiarAnexosDoEnvio(nuEnvio);
+
+            // 3b. Busca os anexos (bytes já carregados em memória)
             List<Anexo> anexos = anexoService.buscarAnexos(nuEnvio);
 
             // 4. Envia via API nativa (FilaMsgUtil)
             emailService.enviarEmail(destinatarios.trim(), modelo, anexos);
 
-            ctx.setMensagemRetorno("E-mail enviado com sucesso! Anexos: " + anexos.size());
+            ctx.setMensagemRetorno("E-mail enviado com sucesso! Anexos: " + anexos.size()
+                    + (anexosCopiados > 0 ? " (" + anexosCopiados + " copiado(s) da nota)" : ""));
 
         } catch (Exception e) {
             e.printStackTrace(); // standalone.log
