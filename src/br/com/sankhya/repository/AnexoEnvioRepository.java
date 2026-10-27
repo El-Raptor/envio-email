@@ -1,0 +1,61 @@
+package br.com.sankhya.repository;
+
+import br.com.sankhya.jape.dao.JdbcWrapper;
+import br.com.sankhya.jape.wrapper.JapeFactory;
+import br.com.sankhya.service.BlobService;
+import br.com.sankhya.util.HashUtil;
+import br.com.sankhya.util.JdbcUtil;
+
+import java.math.BigDecimal;
+import java.sql.Blob;
+import java.util.HashSet;
+import java.util.Set;
+
+/** Acesso à tabela de anexos do envio (AD_TCPANX: NUANEXO, NUENVIO, ANEXO). */
+public class AnexoEnvioRepository {
+
+    /** Nome da instância no dicionário (TDDINS.NOMEINSTANCIA). */
+    private static final String INSTANCIA = "AD_TCPANX";
+
+    private final BlobService blobService;
+
+    public AnexoEnvioRepository() {
+        this(new BlobService());
+    }
+
+    public AnexoEnvioRepository(BlobService blobService) {
+        this.blobService = blobService;
+    }
+
+    /** Hash SHA-256 do conteúdo real (sem cabeçalho) de cada anexo já gravado no envio. */
+    public Set<String> listarHashesDoEnvio(JdbcWrapper jdbc, BigDecimal nuEnvio) throws Exception {
+        return new HashSet<>(JdbcUtil.listar(jdbc,
+                "SELECT ANEXO FROM AD_TCPANX WHERE NUENVIO = :NUENVIO",
+                JdbcUtil.params("NUENVIO", nuEnvio),
+                rs -> {
+                    Blob blob = rs.getBlob("ANEXO");
+                    return blob != null ? HashUtil.sha256(blobService.extrairBytesLimpos(blob)) : null;
+                }));
+    }
+
+    /**
+     * Próximo NUANEXO, pelo MAX da tabela inteira: o número é único tanto se a PK
+     * for só NUANEXO quanto se for composta (NUENVIO + NUANEXO).
+     */
+    public BigDecimal proximoNuAnexo(JdbcWrapper jdbc) throws Exception {
+        BigDecimal ultimo = JdbcUtil.primeiro(jdbc,
+                "SELECT MAX(NUANEXO) AS ULT FROM AD_TCPANX",
+                JdbcUtil.params(),
+                rs -> rs.getBigDecimal("ULT"));
+        return (ultimo == null ? BigDecimal.ZERO : ultimo).add(BigDecimal.ONE);
+    }
+
+    /** Grava um anexo (conteúdo já com o cabeçalho de campo-arquivo). */
+    public void inserir(BigDecimal nuAnexo, BigDecimal nuEnvio, byte[] conteudo) throws Exception {
+        JapeFactory.dao(INSTANCIA).create()
+                .set("NUANEXO", nuAnexo)
+                .set("NUENVIO", nuEnvio)
+                .set("ANEXO", conteudo)
+                .save();
+    }
+}
