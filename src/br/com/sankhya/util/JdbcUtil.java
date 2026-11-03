@@ -67,6 +67,20 @@ public final class JdbcUtil {
         }
     }
 
+    /** Executa um comando (INSERT/UPDATE/DELETE). */
+    public static void executar(JdbcWrapper jdbc, String sql, Map<String, Object> parametros) throws Exception {
+        NativeSql nativeSql = null;
+        try {
+            nativeSql = new NativeSql(jdbc);
+            nativeSql.appendSql(sql);
+            for (Map.Entry<String, Object> p : parametros.entrySet())
+                nativeSql.setNamedParameter(p.getKey(), p.getValue());
+            nativeSql.executeUpdate();
+        } finally {
+            NativeSql.releaseResources(nativeSql);
+        }
+    }
+
     /** Executa um SELECT e retorna só a primeira linha mapeada (ou null). */
     public static <T> T primeiro(JdbcWrapper jdbc, String sql, Map<String, Object> parametros,
                                  MapeadorLinha<T> mapeador) throws Exception {

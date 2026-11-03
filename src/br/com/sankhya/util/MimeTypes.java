@@ -28,4 +28,12 @@ public final class MimeTypes {
         if ("X".equals(tipoConteudo)) return "application/vnd.ms-excel";
         return PADRAO;
     }
+
+    /** MIME → TSIATA.TIPOCONTEUDO (P = pdf, I = imagem, X = excel, O = outro). */
+    public static String tipoConteudoTsiata(String mimeType) {
+        if ("application/pdf".equals(mimeType)) return "P";
+        if (mimeType != null && mimeType.startsWith("image/")) return "I";
+        if (mimeType != null && (mimeType.contains("excel") || mimeType.contains("spreadsheet"))) return "X";
+        return "O";
+    }
 }
