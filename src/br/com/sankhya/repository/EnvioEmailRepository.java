@@ -43,7 +43,7 @@ public class EnvioEmailRepository {
     /** Envios pendentes (STATUSENVIO = 'P' ou vazio), do mais antigo para o mais novo. */
     public List<SolicitacaoEnvioEmail> listarPendentes(JdbcWrapper jdbc) throws Exception {
         return JdbcUtil.listar(jdbc,
-                "SELECT NUENVIO, NUNOTA, CODMODELO, ASSUNTO, CORPO, DESTINATARIO "
+                "SELECT NUENVIO, NUNOTA, NUPAR, ASSUNTO, CORPO, DESTINATARIO "
                         + "  FROM AD_TCPEDE "
                         + " WHERE (STATUSENVIO = :PENDENTE OR STATUSENVIO IS NULL) "
                         + " ORDER BY NUENVIO",
@@ -51,7 +51,7 @@ public class EnvioEmailRepository {
                 rs -> new SolicitacaoEnvioEmail(
                         rs.getBigDecimal("NUENVIO"),
                         rs.getBigDecimal("NUNOTA"),
-                        rs.getBigDecimal("CODMODELO"),
+                        rs.getBigDecimal("NUPAR"),
                         rs.getString("ASSUNTO"),
                         rs.getString("CORPO"),
                         StringUtils.isNotEmpty(rs.getString("DESTINATARIO")) ? rs.getString("DESTINATARIO").trim() : null));

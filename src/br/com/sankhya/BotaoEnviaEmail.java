@@ -56,7 +56,7 @@ public class BotaoEnviaEmail implements AcaoRotinaJava {
         return new SolicitacaoEnvioEmail(
                 nuEnvio,
                 (BigDecimal) registro.getCampo("NUNOTA"),
-                (BigDecimal) registro.getCampo("CODMODELO"),
+                (BigDecimal) registro.getCampo("NUPAR"),
                 (String) registro.getCampo("ASSUNTO"),
                 (String) registro.getCampo("CORPO"),
                 destinatarios != null ? destinatarios.trim() : null);

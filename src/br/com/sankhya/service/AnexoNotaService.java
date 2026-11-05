@@ -1,11 +1,16 @@
 package br.com.sankhya.service;
 
 import br.com.sankhya.model.ArquivoAnexo;
+import br.com.sankhya.model.ParametroEnvioService;
+import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.AnexoEnvioRepository;
 import br.com.sankhya.repository.EnvioEmailRepository;
+import br.com.sankhya.repository.LaudoRepository;
 import br.com.sankhya.repository.ParametroRepository;
 import br.com.sankhya.service.fonte.FonteAnexoNota;
+import br.com.sankhya.service.fonte.LeitorAnexoSistema;
 import br.com.sankhya.service.fonte.LocalizadorArquivoTsiata;
+import br.com.sankhya.service.fonte.TermoConformidadeFonteAnexo;
 import br.com.sankhya.service.fonte.TsianxFonteAnexo;
 import br.com.sankhya.service.fonte.TsiataFonteAnexo;
 import br.com.sankhya.util.FormatadorCampoArquivo;
@@ -21,7 +26,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Copia os anexos da nota vinculada ao envio (AD_TCPEDE.NUNOTA) para AD_TCPANX.
+ * Copia os anexos da nota vinculada ao envio (AD_TCPEDE.NUNOTA) para AD_TCPANX,
+ * conforme os flags do parâmetro do envio (AD_TCPPAR).
  *
  * Só orquestra: as origens ficam nas {@link FonteAnexoNota}, o acesso a dados nos
  * repositórios e a formatação no {@link FormatadorCampoArquivo}.
@@ -49,33 +55,36 @@ public class AnexoNotaService {
 
     private static List<FonteAnexoNota> fontesPadrao() {
         ParametroRepository parametros = new ParametroRepository();
+        LeitorAnexoSistema leitorAnexoSistema = new LeitorAnexoSistema(parametros);
         return Arrays.<FonteAnexoNota>asList(
                 new TsiataFonteAnexo(parametros, new LocalizadorArquivoTsiata()),
-                new TsianxFonteAnexo(parametros));
+                new TsianxFonteAnexo(leitorAnexoSistema),
+                new TermoConformidadeFonteAnexo(new LaudoRepository(), leitorAnexoSistema));
     }
 
     /**
-     * Copia os anexos da nota vinculada ao envio.
+     * Copia para o envio os anexos da nota vinculada, só das fontes habilitadas no parâmetro
+     * (ANEXO_NOTA → anexos da nota; ANEXO_REGAMOSTRA → termo de conformidade).
      *
-     * @return Quantidade copiada (0 se não houver nota, anexos ou se todos já existirem).
+     * @return Quantidade copiada (0 sem nota, sem parâmetro, sem fonte habilitada ou sem anexo novo).
      */
-    public int copiarAnexosDoEnvio(BigDecimal nuEnvio) throws Exception {
-        if (nuEnvio == null)
-            throw new IllegalArgumentException("NUENVIO é obrigatório.");
-
-        BigDecimal nuNota = JdbcUtil.comSessao(jdbc -> envioRepository.buscarNuNota(jdbc, nuEnvio));
-        Log.info(getClass(), "NUENVIO=" + nuEnvio + " -> NUNOTA=" + nuNota);
+    public int copiarAnexos(SolicitacaoEnvioEmail solicitacao, ParametroEnvioService parametro) throws Exception {
+        BigDecimal nuNota = solicitacao.getNuNota();
+        BigDecimal nuEnvio = solicitacao.getNuEnvio();
         if (nuNota == null)
             return 0;
 
-        return copiarAnexosDaNota(nuNota, nuEnvio);
-    }
+        List<FonteAnexoNota> habilitadas = new ArrayList<>();
+        for (FonteAnexoNota fonte : fontes)
+            if (fonte.habilitada(parametro)) habilitadas.add(fonte);
 
-    /** Copia para o envio os anexos da nota que ainda não estão nele. */
-    public int copiarAnexosDaNota(BigDecimal nuNota, BigDecimal nuEnvio) throws Exception {
+        Log.info(getClass(), "NUENVIO=" + nuEnvio + " NUNOTA=" + nuNota + " -> fontes habilitadas: " + nomes(habilitadas));
+        if (habilitadas.isEmpty())
+            return 0;
+
         List<ArquivoAnexo> novos = JdbcUtil.comSessao(jdbc -> {
             List<ArquivoAnexo> daNota = new ArrayList<>();
-            for (FonteAnexoNota fonte : fontes)
+            for (FonteAnexoNota fonte : habilitadas)
                 daNota.addAll(fonte.buscar(jdbc, nuNota));
 
             if (daNota.isEmpty())
@@ -94,6 +103,12 @@ public class AnexoNotaService {
             nuAnexo = nuAnexo.add(BigDecimal.ONE);
         }
         return novos.size();
+    }
+
+    private static List<String> nomes(List<FonteAnexoNota> fontes) {
+        List<String> nomes = new ArrayList<>();
+        for (FonteAnexoNota f : fontes) nomes.add(f.getClass().getSimpleName());
+        return nomes;
     }
 
     /**

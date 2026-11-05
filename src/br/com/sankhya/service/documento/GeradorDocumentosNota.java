@@ -38,6 +38,7 @@ public class GeradorDocumentosNota {
         return "nfe_" + nuNota.toPlainString() + ".xml";
     }
 
+    /** Gera o PDF com o relatório do modelo de nota da TOP e o XML, se existir. */
     public List<ArquivoAnexo> gerar(NotaFiscalDados nota) throws Exception {
         List<ArquivoAnexo> documentos = new ArrayList<>();
 

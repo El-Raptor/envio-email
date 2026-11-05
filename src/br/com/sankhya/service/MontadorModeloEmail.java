@@ -1,6 +1,7 @@
 package br.com.sankhya.service;
 
 import br.com.sankhya.model.ModeloEmail;
+import br.com.sankhya.model.ParametroEnvioService;
 import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.ContaSmtpRepository;
 import br.com.sankhya.service.template.ProvedorVariaveisTemplate;
@@ -18,7 +19,8 @@ import java.util.Set;
 
 /**
  * Monta o {@link ModeloEmail} final de um envio:
- * 1. origem do texto: TSIMEM (CODMODELO) ou assunto/corpo do próprio envio;
+ * 1. origem do texto: modelo da TSIMEM indicado no parâmetro do envio (AD_TCPPAR.CODMODELO)
+ *    ou, sem modelo, assunto/corpo do próprio envio;
  * 2. conta SMTP: a do modelo ou, na falta, a padrão (TSISMTP.PADRAO = 'S');
  * 3. interpretação das variáveis {@code &{NOME}} no assunto e no corpo.
  */
@@ -47,18 +49,22 @@ public class MontadorModeloEmail {
         this.provedoresVariaveis = provedoresVariaveis;
     }
 
-    public ModeloEmail montar(SolicitacaoEnvioEmail solicitacao) throws Exception {
-        ModeloEmail modelo = obterModeloBase(solicitacao);
+    /**
+     * @param parametro Parâmetro do envio (AD_TCPPAR); null = envio sem parâmetro.
+     */
+    public ModeloEmail montar(SolicitacaoEnvioEmail solicitacao, ParametroEnvioService parametro) throws Exception {
+        ModeloEmail modelo = obterModeloBase(solicitacao, parametro);
         modelo = garantirContaSmtp(modelo);
         return interpretarVariaveis(modelo, solicitacao);
     }
 
-    private ModeloEmail obterModeloBase(SolicitacaoEnvioEmail solicitacao) throws Exception {
-        BigDecimal codModelo = solicitacao.getCodModelo();
+    private ModeloEmail obterModeloBase(SolicitacaoEnvioEmail solicitacao, ParametroEnvioService parametro) throws Exception {
+        BigDecimal codModelo = parametro != null ? parametro.getCodModelo() : null;
         if (codModelo != null) {
             ModeloEmail modelo = modeloQueryService.buscarModelo(codModelo);
             if (modelo == null)
-                throw new Exception("Modelo de e-mail não encontrado para CODMODELO " + codModelo + ".");
+                throw new Exception("Modelo de e-mail " + codModelo + " (parâmetro " + parametro.getNuPar()
+                        + " - " + parametro.getDescricao() + ") não encontrado na TSIMEM.");
             return modelo;
         }
 

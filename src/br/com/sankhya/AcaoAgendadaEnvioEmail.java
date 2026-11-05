@@ -17,14 +17,18 @@ import java.util.List;
  * Ação agendada: envia os e-mails pendentes da AD_TCPEDE (STATUSENVIO = 'P' ou vazio),
  * com o mesmo fluxo do botão de ação ({@link ProcessadorEnvioEmail}).
  *
- * Cada envio roda na sua própria transação: falha em um não desfaz os outros.
- * Envio com falha fica com STATUSENVIO = 'R' e a mensagem em MSGERRO; para tentar
- * de novo, volte o STATUSENVIO para 'P'.
+ * Transação: o agendador do Sankhya já executa o onTime dentro de uma transação
+ * (DefaultSchedulerEnvironment.runWithTransaction), e a JAPE não permite abrir outra
+ * dentro dela ("Já existe uma transação em andamento"). Por isso todos os envios da
+ * execução rodam na transação do agendador, que faz o commit ao final.
+ *
+ * Envio com falha fica com STATUSENVIO = 'R' e a mensagem em MSGERRO; os demais seguem.
+ * Para tentar de novo, volte o STATUSENVIO para 'P'.
  */
 public class AcaoAgendadaEnvioEmail implements ScheduledAction {
 
-    /** Máximo de envios por execução, para não prender a ação agendada. */
-    private static final int MAX_ENVIOS_POR_EXECUCAO = 50;
+    /** Máximo de envios por execução, para manter a transação do agendador curta. */
+    private static final int MAX_ENVIOS_POR_EXECUCAO = 20;
 
     private final ProcessadorEnvioEmail processador;
     private final EnvioEmailRepository envioRepository;
@@ -45,7 +49,6 @@ public class AcaoAgendadaEnvioEmail implements ScheduledAction {
         int comErro = 0;
 
         try {
-            // Ação agendada roda fora de requisição: a sessão JAPE precisa ser aberta aqui
             hnd = JapeSession.open();
 
             List<SolicitacaoEnvioEmail> pendentes = JdbcUtil.comSessao(envioRepository::listarPendentes);
@@ -56,7 +59,7 @@ public class AcaoAgendadaEnvioEmail implements ScheduledAction {
 
             int limite = Math.min(pendentes.size(), MAX_ENVIOS_POR_EXECUCAO);
             for (int i = 0; i < limite; i++) {
-                if (processarEmTransacao(hnd, pendentes.get(i)))
+                if (processar(pendentes.get(i)))
                     enviados++;
                 else
                     comErro++;
@@ -76,29 +79,26 @@ public class AcaoAgendadaEnvioEmail implements ScheduledAction {
     }
 
     /** @return true se enviou; false se falhou (e marcou o erro no envio). */
-    private boolean processarEmTransacao(JapeSession.SessionHandle hnd, SolicitacaoEnvioEmail envio) {
+    private boolean processar(SolicitacaoEnvioEmail envio) {
         try {
-            hnd.execWithTX(() -> {
-                ResultadoEnvioEmail resultado = processador.processar(envio);
-                Log.info(getClass(), "NUENVIO=" + envio.getNuEnvio() + " enviado. " + resultado.resumo());
-            });
+            ResultadoEnvioEmail resultado = processador.processar(envio);
+            Log.info(getClass(), "NUENVIO=" + envio.getNuEnvio() + " enviado. " + resultado.resumo());
             return true;
         } catch (Exception e) {
             String msg = ExceptionNavigator.getLastNotEmptyMessage(e);
             Log.info(getClass(), "NUENVIO=" + envio.getNuEnvio() + " com erro: " + msg);
             e.printStackTrace();
-            registrarErro(hnd, envio, msg);
+            registrarErro(envio, msg);
             return false;
         }
     }
 
-    /** Grava o erro numa transação própria (a do envio já foi desfeita). */
-    private void registrarErro(JapeSession.SessionHandle hnd, SolicitacaoEnvioEmail envio, String msg) {
+    private void registrarErro(SolicitacaoEnvioEmail envio, String msg) {
         try {
-            hnd.execWithTX(() -> JdbcUtil.comSessao(jdbc -> {
+            JdbcUtil.comSessao(jdbc -> {
                 envioRepository.marcarErro(jdbc, envio.getNuEnvio(), msg);
                 return null;
-            }));
+            });
         } catch (Exception e) {
             Log.info(getClass(), "Não foi possível registrar o erro do NUENVIO=" + envio.getNuEnvio()
                     + ": " + ExceptionNavigator.getLastNotEmptyMessage(e));

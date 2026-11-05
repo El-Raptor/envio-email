@@ -12,16 +12,16 @@ public final class SolicitacaoEnvioEmail {
 
     private final BigDecimal nuEnvio;
     private final BigDecimal nuNota;
-    private final BigDecimal codModelo;
+    private final BigDecimal nuPar;
     private final String assunto;
     private final String corpo;
     private final String destinatarios;
 
-    public SolicitacaoEnvioEmail(BigDecimal nuEnvio, BigDecimal nuNota, BigDecimal codModelo,
+    public SolicitacaoEnvioEmail(BigDecimal nuEnvio, BigDecimal nuNota, BigDecimal nuPar,
                                  String assunto, String corpo, String destinatarios) {
         this.nuEnvio = nuEnvio;
         this.nuNota = nuNota;
-        this.codModelo = codModelo;
+        this.nuPar = nuPar;
         this.assunto = assunto;
         this.corpo = corpo;
         this.destinatarios = destinatarios;
@@ -36,9 +36,9 @@ public final class SolicitacaoEnvioEmail {
         return nuNota;
     }
 
-    /** Modelo da TSIMEM; null = usar assunto/corpo do próprio envio. */
-    public BigDecimal getCodModelo() {
-        return codModelo;
+    /** Parâmetro de envio (AD_TCPEDE.NUPAR → AD_TCPPAR); pode ser null. */
+    public BigDecimal getNuPar() {
+        return nuPar;
     }
 
     public String getAssunto() {

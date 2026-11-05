@@ -64,6 +64,18 @@ public class AnexadorDocumentosNota {
         return gravados;
     }
 
+    /**
+     * Grava os documentos num envio específico, substituindo os de mesmo nome.
+     * @return Quantidade gravada.
+     */
+    public int anexarNoEnvio(BigDecimal nuEnvio, List<ArquivoAnexo> documentos) throws Exception {
+        if (CollectionUtils.isEmpty(documentos))
+            return 0;
+        for (ArquivoAnexo doc : documentos)
+            substituirNoEnvio(nuEnvio, doc);
+        return documentos.size();
+    }
+
     private void substituirNoEnvio(BigDecimal nuEnvio, ArquivoAnexo doc) throws Exception {
         BigDecimal nuAnexo = JdbcUtil.comSessao(jdbc -> {
             for (BigDecimal antigo : anexoEnvioRepository.buscarNuAnexosPorNome(jdbc, nuEnvio, doc.getNome()))

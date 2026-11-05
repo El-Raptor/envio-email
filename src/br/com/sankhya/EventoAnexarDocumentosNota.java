@@ -11,10 +11,8 @@ import br.com.sankhya.modelcore.comercial.AtributosRegras;
 import br.com.sankhya.service.documento.AnexadorDocumentosNota;
 import br.com.sankhya.service.documento.GeradorDocumentosNota;
 import br.com.sankhya.util.Log;
-import com.sankhya.util.BigDecimalUtil;
 import com.sankhya.util.ExceptionNavigator;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -31,9 +29,6 @@ import java.util.List;
  */
 public class EventoAnexarDocumentosNota implements EventoProgramavelJava {
 
-    // TESTE: parceiro usado para restringir o evento durante os testes
-    private static final BigDecimal CODPARC_TESTE = new BigDecimal(41011);
-
     private final GeradorDocumentosNota gerador;
     private final AnexadorDocumentosNota anexador;
 
@@ -47,21 +42,13 @@ public class EventoAnexarDocumentosNota implements EventoProgramavelJava {
     }
 
     @Override
+    @SuppressWarnings("deprecation") // AtributosRegras.APROVANDO está @Deprecated na 4.35
     public void beforeUpdate(PersistenceEvent event) throws Exception {
-        // PRODUÇÃO: só no contexto de aprovação da nota
-        // if (JapeSession.getProperty(AtributosRegras.APROVANDO) == null)
-        //     return;
-
-        // TESTE: dispara na confirmação da nota (remover e descomentar o bloco acima)
-        if (JapeSession.getProperty(AtributosRegras.CONFIRMANDO) == null)
+        // Só no contexto de aprovação da nota
+        if (JapeSession.getProperty(AtributosRegras.APROVANDO) == null)
             return;
 
         DynamicVO cabVO = (DynamicVO) event.getVo();
-
-        // TESTE: só para o parceiro de teste (remover em produção)
-        if (CODPARC_TESTE.compareTo(BigDecimalUtil.getValueOrZero(cabVO.asBigDecimal("CODPARC"))) != 0)
-            return;
-
         NotaFiscalDados nota = new NotaFiscalDados(
                 cabVO.asBigDecimal("NUNOTA"),
                 cabVO.asBigDecimal("CODUSU"),
