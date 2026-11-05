@@ -2,7 +2,7 @@ package br.com.sankhya.service.documento;
 
 import br.com.sankhya.model.ArquivoAnexo;
 import br.com.sankhya.model.NotaFiscalDados;
-import br.com.sankhya.model.ParametroEnvioService;
+import br.com.sankhya.model.ParametroEnvioModel;
 import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.NotaRepository;
 import br.com.sankhya.repository.RelatorioRepository;
@@ -40,7 +40,7 @@ public class RelatorioAdicionalEnvioService {
     }
 
     /** @return 1 se gerou e anexou; 0 se o parâmetro não tem NURFE ou o envio não tem nota. */
-    public int anexarSeConfigurado(SolicitacaoEnvioEmail solicitacao, ParametroEnvioService parametro) throws Exception {
+    public int anexarSeConfigurado(SolicitacaoEnvioEmail solicitacao, ParametroEnvioModel parametro) throws Exception {
         if (parametro == null || parametro.getNuRfe() == null)
             return 0;
         if (solicitacao.getNuNota() == null) {

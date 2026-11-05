@@ -1,7 +1,7 @@
 package br.com.sankhya.repository;
 
 import br.com.sankhya.jape.dao.JdbcWrapper;
-import br.com.sankhya.model.ParametroEnvioService;
+import br.com.sankhya.model.ParametroEnvioModel;
 import br.com.sankhya.util.JdbcUtil;
 
 import java.math.BigDecimal;
@@ -10,13 +10,13 @@ import java.math.BigDecimal;
 public class ParametroEnvioRepository {
 
     /** Parâmetro pelo NUPAR, ou null se não existir. */
-    public ParametroEnvioService buscar(JdbcWrapper jdbc, BigDecimal nuPar) throws Exception {
+    public ParametroEnvioModel buscar(JdbcWrapper jdbc, BigDecimal nuPar) throws Exception {
         return JdbcUtil.primeiro(jdbc,
                 "SELECT NUPAR, DESCRPAR, CODMODELO, BOLETO, NOTA, ANEXO_REGAMOSTRA, ANEXO_NOTA, NURFE "
                         + "  FROM AD_TCPPAR "
                         + " WHERE NUPAR = :NUPAR",
                 JdbcUtil.params("NUPAR", nuPar),
-                rs -> new ParametroEnvioService(
+                rs -> new ParametroEnvioModel(
                         rs.getBigDecimal("NUPAR"),
                         rs.getString("DESCRPAR"),
                         rs.getBigDecimal("CODMODELO"),

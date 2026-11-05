@@ -1,7 +1,7 @@
 package br.com.sankhya.service;
 
 import br.com.sankhya.model.ModeloEmail;
-import br.com.sankhya.model.ParametroEnvioService;
+import br.com.sankhya.model.ParametroEnvioModel;
 import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.ContaSmtpRepository;
 import br.com.sankhya.service.template.ProvedorVariaveisTemplate;
@@ -52,13 +52,13 @@ public class MontadorModeloEmail {
     /**
      * @param parametro Parâmetro do envio (AD_TCPPAR); null = envio sem parâmetro.
      */
-    public ModeloEmail montar(SolicitacaoEnvioEmail solicitacao, ParametroEnvioService parametro) throws Exception {
+    public ModeloEmail montar(SolicitacaoEnvioEmail solicitacao, ParametroEnvioModel parametro) throws Exception {
         ModeloEmail modelo = obterModeloBase(solicitacao, parametro);
         modelo = garantirContaSmtp(modelo);
         return interpretarVariaveis(modelo, solicitacao);
     }
 
-    private ModeloEmail obterModeloBase(SolicitacaoEnvioEmail solicitacao, ParametroEnvioService parametro) throws Exception {
+    private ModeloEmail obterModeloBase(SolicitacaoEnvioEmail solicitacao, ParametroEnvioModel parametro) throws Exception {
         BigDecimal codModelo = parametro != null ? parametro.getCodModelo() : null;
         if (codModelo != null) {
             ModeloEmail modelo = modeloQueryService.buscarModelo(codModelo);

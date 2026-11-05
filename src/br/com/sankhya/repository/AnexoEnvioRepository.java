@@ -13,7 +13,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Acesso à tabela de anexos do envio (AD_TCPANX: NUANEXO, NUENVIO, ANEXO). */
+/**
+ * Acesso à tabela de anexos do envio (AD_TCPANX: NUANEXO, NUENVIO, ANEXO, AUTOMATICO).
+ *
+ * AUTOMATICO = 'S' marca os anexos gravados pelo sistema (anexos da nota, termo de
+ * conformidade, NF, relatório). Vazio ou 'N' = anexo colocado manualmente na tela.
+ */
 public class AnexoEnvioRepository {
 
     /** Nome da instância no dicionário (TDDINS.NOMEINSTANCIA). */
@@ -55,11 +60,13 @@ public class AnexoEnvioRepository {
     }
 
     /** Grava um anexo (conteúdo já com o cabeçalho de campo-arquivo). */
+    /** Grava um anexo gerado pelo sistema (AUTOMATICO = 'S'); conteúdo já com o cabeçalho de campo-arquivo. */
     public void inserir(BigDecimal nuAnexo, BigDecimal nuEnvio, byte[] conteudo) throws Exception {
         JapeFactory.dao(INSTANCIA).create()
                 .set("NUANEXO", nuAnexo)
                 .set("NUENVIO", nuEnvio)
                 .set("ANEXO", conteudo)
+                .set("AUTOMATICO", "S")
                 .save();
     }
 
@@ -75,6 +82,26 @@ public class AnexoEnvioRepository {
                     String nome = analisadorDeBlob.analisar(blob).getNome();
                     return nomeArquivo.equalsIgnoreCase(nome) ? rs.getBigDecimal("NUANEXO") : null;
                 });
+    }
+
+    /**
+     * Remove todos os anexos gravados pelo sistema no envio (AUTOMATICO = 'S').
+     * Anexos manuais (AUTOMATICO vazio ou 'N') são mantidos.
+     *
+     * @return Quantidade de anexos automáticos que existiam antes da limpeza.
+     */
+    public int excluirAutomaticos(JdbcWrapper jdbc, BigDecimal nuEnvio) throws Exception {
+        Integer qtd = JdbcUtil.primeiro(jdbc,
+                "SELECT COUNT(1) AS QTD FROM AD_TCPANX WHERE NUENVIO = :NUENVIO AND AUTOMATICO = 'S'",
+                JdbcUtil.params("NUENVIO", nuEnvio),
+                rs -> rs.getInt("QTD"));
+        if (qtd == null || qtd == 0)
+            return 0;
+
+        JdbcUtil.executar(jdbc,
+                "DELETE FROM AD_TCPANX WHERE NUENVIO = :NUENVIO AND AUTOMATICO = 'S'",
+                JdbcUtil.params("NUENVIO", nuEnvio));
+        return qtd;
     }
 
     public void excluir(JdbcWrapper jdbc, BigDecimal nuEnvio, BigDecimal nuAnexo) throws Exception {

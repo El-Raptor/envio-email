@@ -1,7 +1,7 @@
 package br.com.sankhya.service;
 
 import br.com.sankhya.model.ArquivoAnexo;
-import br.com.sankhya.model.ParametroEnvioService;
+import br.com.sankhya.model.ParametroEnvioModel;
 import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.AnexoEnvioRepository;
 import br.com.sankhya.repository.EnvioEmailRepository;
@@ -68,7 +68,7 @@ public class AnexoNotaService {
      *
      * @return Quantidade copiada (0 sem nota, sem parâmetro, sem fonte habilitada ou sem anexo novo).
      */
-    public int copiarAnexos(SolicitacaoEnvioEmail solicitacao, ParametroEnvioService parametro) throws Exception {
+    public int copiarAnexos(SolicitacaoEnvioEmail solicitacao, ParametroEnvioModel parametro) throws Exception {
         BigDecimal nuNota = solicitacao.getNuNota();
         BigDecimal nuEnvio = solicitacao.getNuEnvio();
         if (nuNota == null)

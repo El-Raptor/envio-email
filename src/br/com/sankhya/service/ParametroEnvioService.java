@@ -1,72 +1,43 @@
-package br.com.sankhya.model;
+package br.com.sankhya.service;
+
+import br.com.sankhya.model.ParametroEnvioModel;
+import br.com.sankhya.model.SolicitacaoEnvioEmail;
+import br.com.sankhya.repository.ParametroEnvioRepository;
+import br.com.sankhya.util.JdbcUtil;
 
 import java.math.BigDecimal;
 
 /**
- * Parâmetro de envio de e-mail (AD_TCPPAR), vinculado ao envio por AD_TCPEDE.NUPAR.
- * Campos S/N são convertidos para boolean ('S' = true; vazio ou 'N' = false).
+ * Regras de obtenção do parâmetro de envio (AD_TCPPAR) vinculado ao envio (AD_TCPEDE.NUPAR).
+ *
+ * - NUPAR vazio → null (envio sem parâmetro: só os anexos manuais da AD_TCPANX);
+ * - NUPAR que não existe na AD_TCPPAR → erro.
  */
-public final class ParametroEnvioService {
+public class ParametroEnvioService {
 
-    private final BigDecimal nuPar;
-    private final String descricao;
-    private final BigDecimal codModelo;
-    private final boolean enviarBoleto;
-    private final boolean enviarNota;
-    private final boolean anexoRegistroAmostra;
-    private final boolean anexoNota;
-    private final BigDecimal nuRfe;
+    private final ParametroEnvioRepository repository;
 
-    public ParametroEnvioService(BigDecimal nuPar, String descricao, BigDecimal codModelo,
-                                 boolean enviarBoleto, boolean enviarNota,
-                                 boolean anexoRegistroAmostra, boolean anexoNota, BigDecimal nuRfe) {
-        this.nuPar = nuPar;
-        this.descricao = descricao;
-        this.codModelo = codModelo;
-        this.enviarBoleto = enviarBoleto;
-        this.enviarNota = enviarNota;
-        this.anexoRegistroAmostra = anexoRegistroAmostra;
-        this.anexoNota = anexoNota;
-        this.nuRfe = nuRfe;
+    public ParametroEnvioService() {
+        this(new ParametroEnvioRepository());
     }
 
-    /** NUPAR — nro. único do parâmetro. */
-    public BigDecimal getNuPar() {
-        return nuPar;
+    public ParametroEnvioService(ParametroEnvioRepository repository) {
+        this.repository = repository;
     }
 
-    /** DESCRPAR — nome do parâmetro. */
-    public String getDescricao() {
-        return descricao;
+    /** Parâmetro do envio, ou null se o envio não tiver NUPAR. */
+    public ParametroEnvioModel carregar(SolicitacaoEnvioEmail solicitacao) throws Exception {
+        return carregar(solicitacao.getNuPar());
     }
 
-    /** CODMODELO — modelo de e-mail (TSIMEM); pode ser null. */
-    public BigDecimal getCodModelo() {
-        return codModelo;
-    }
+    /** Parâmetro pelo NUPAR, ou null se nuPar for null. */
+    public ParametroEnvioModel carregar(BigDecimal nuPar) throws Exception {
+        if (nuPar == null)
+            return null;
 
-    /** BOLETO — se vai enviar o boleto. */
-    public boolean isEnviarBoleto() {
-        return enviarBoleto;
-    }
-
-    /** NOTA — se vai enviar a nota. */
-    public boolean isEnviarNota() {
-        return enviarNota;
-    }
-
-    /** ANEXO_REGAMOSTRA — se vai obter o anexo do registro de amostra. */
-    public boolean isAnexoRegistroAmostra() {
-        return anexoRegistroAmostra;
-    }
-
-    /** ANEXO_NOTA — se vai obter os anexos do portal de vendas. */
-    public boolean isAnexoNota() {
-        return anexoNota;
-    }
-
-    /** NURFE — relatório formatado; pode ser null. */
-    public BigDecimal getNuRfe() {
-        return nuRfe;
+        ParametroEnvioModel parametro = JdbcUtil.comSessao(jdbc -> repository.buscar(jdbc, nuPar));
+        if (parametro == null)
+            throw new Exception("Parâmetro de envio " + nuPar + " não encontrado na AD_TCPPAR.");
+        return parametro;
     }
 }

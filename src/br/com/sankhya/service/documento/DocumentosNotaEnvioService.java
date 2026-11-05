@@ -2,7 +2,7 @@ package br.com.sankhya.service.documento;
 
 import br.com.sankhya.model.ArquivoAnexo;
 import br.com.sankhya.model.NotaFiscalDados;
-import br.com.sankhya.model.ParametroEnvioService;
+import br.com.sankhya.model.ParametroEnvioModel;
 import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.NotaRepository;
 import br.com.sankhya.util.JdbcUtil;
@@ -33,7 +33,7 @@ public class DocumentosNotaEnvioService {
     }
 
     /** @return Quantidade de documentos anexados (0 se desabilitado ou sem nota). */
-    public int anexarSeHabilitado(SolicitacaoEnvioEmail solicitacao, ParametroEnvioService parametro) throws Exception {
+    public int anexarSeHabilitado(SolicitacaoEnvioEmail solicitacao, ParametroEnvioModel parametro) throws Exception {
         if (parametro == null || !parametro.isEnviarNota() || solicitacao.getNuNota() == null)
             return 0;
 

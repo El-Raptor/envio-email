@@ -18,8 +18,8 @@ public final class ParametroEnvioModel {
     private final BigDecimal nuRfe;
 
     public ParametroEnvioModel(BigDecimal nuPar, String descricao, BigDecimal codModelo,
-                               boolean enviarBoleto, boolean enviarNota,
-                               boolean anexoRegistroAmostra, boolean anexoNota, BigDecimal nuRfe) {
+                          boolean enviarBoleto, boolean enviarNota,
+                          boolean anexoRegistroAmostra, boolean anexoNota, BigDecimal nuRfe) {
         this.nuPar = nuPar;
         this.descricao = descricao;
         this.codModelo = codModelo;

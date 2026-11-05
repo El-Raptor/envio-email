@@ -2,7 +2,7 @@ package br.com.sankhya.service.fonte;
 
 import br.com.sankhya.jape.dao.JdbcWrapper;
 import br.com.sankhya.model.ArquivoAnexo;
-import br.com.sankhya.model.ParametroEnvioService;
+import br.com.sankhya.model.ParametroEnvioModel;
 import br.com.sankhya.repository.ParametroRepository;
 import br.com.sankhya.util.ArquivoDisco;
 import br.com.sankhya.util.JdbcUtil;
@@ -35,7 +35,7 @@ public class TsiataFonteAnexo implements FonteAnexoNota {
 
     /** Habilitada por AD_TCPPAR.ANEXO_NOTA = 'S'. */
     @Override
-    public boolean habilitada(ParametroEnvioService parametro) {
+    public boolean habilitada(ParametroEnvioModel parametro) {
         return parametro != null && parametro.isAnexoNota();
     }
 

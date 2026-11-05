@@ -2,7 +2,7 @@ package br.com.sankhya.service.fonte;
 
 import br.com.sankhya.jape.dao.JdbcWrapper;
 import br.com.sankhya.model.ArquivoAnexo;
-import br.com.sankhya.model.ParametroEnvioService;
+import br.com.sankhya.model.ParametroEnvioModel;
 import br.com.sankhya.repository.LaudoRepository;
 import br.com.sankhya.util.JdbcUtil;
 import br.com.sankhya.util.Log;
@@ -34,7 +34,7 @@ public class TermoConformidadeFonteAnexo implements FonteAnexoNota {
 
     /** Habilitada por AD_TCPPAR.ANEXO_REGAMOSTRA = 'S'. */
     @Override
-    public boolean habilitada(ParametroEnvioService parametro) {
+    public boolean habilitada(ParametroEnvioModel parametro) {
         return parametro != null && parametro.isAnexoRegistroAmostra();
     }
 
