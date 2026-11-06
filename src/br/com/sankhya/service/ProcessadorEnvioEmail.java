@@ -7,6 +7,7 @@ import br.com.sankhya.model.ResultadoEnvioEmail;
 import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.AnexoEnvioRepository;
 import br.com.sankhya.repository.EnvioEmailRepository;
+import br.com.sankhya.service.documento.BoletoEnvioService;
 import br.com.sankhya.service.documento.DocumentosNotaEnvioService;
 import br.com.sankhya.service.documento.RelatorioAdicionalEnvioService;
 import br.com.sankhya.util.JdbcUtil;
@@ -25,7 +26,7 @@ import java.util.List;
  * 4. conforme os flags do parâmetro, monta os anexos na AD_TCPANX:
  *    ANEXO_NOTA (anexos da nota), ANEXO_REGAMOSTRA (termo de conformidade),
  *    NOTA (PDF/XML da nota fiscal), NURFE (relatório adicional com o NUNOTA),
- *    BOLETO (ainda não implementado);
+ *    BOLETO (PDF dos boletos da nota);
  * 5. envia com todos os anexos do envio (FilaMsgUtil);
  * 6. marca o envio como Enviado.
  *
@@ -44,12 +45,13 @@ public class ProcessadorEnvioEmail {
     private final AnexoEnvioRepository anexoEnvioRepository;
     private final DocumentosNotaEnvioService documentosNotaService;
     private final RelatorioAdicionalEnvioService relatorioAdicionalService;
+    private final BoletoEnvioService boletoService;
 
     public ProcessadorEnvioEmail() {
         this(new MontadorModeloEmail(), new AnexoNotaService(), new AnexoService(),
                 new EmailService(), new EnvioEmailRepository(), new ParametroEnvioService(),
                 new DocumentosNotaEnvioService(), new RelatorioAdicionalEnvioService(),
-                new AnexoEnvioRepository());
+                new AnexoEnvioRepository(), new BoletoEnvioService());
     }
 
     public ProcessadorEnvioEmail(MontadorModeloEmail montadorModelo, AnexoNotaService anexoNotaService,
@@ -58,7 +60,8 @@ public class ProcessadorEnvioEmail {
                                  ParametroEnvioService parametroService,
                                  DocumentosNotaEnvioService documentosNotaService,
                                  RelatorioAdicionalEnvioService relatorioAdicionalService,
-                                 AnexoEnvioRepository anexoEnvioRepository) {
+                                 AnexoEnvioRepository anexoEnvioRepository,
+                                 BoletoEnvioService boletoService) {
         this.montadorModelo = montadorModelo;
         this.anexoNotaService = anexoNotaService;
         this.anexoService = anexoService;
@@ -68,6 +71,7 @@ public class ProcessadorEnvioEmail {
         this.documentosNotaService = documentosNotaService;
         this.relatorioAdicionalService = relatorioAdicionalService;
         this.anexoEnvioRepository = anexoEnvioRepository;
+        this.boletoService = boletoService;
     }
 
     public ResultadoEnvioEmail processar(SolicitacaoEnvioEmail solicitacao) throws Exception {
@@ -89,10 +93,8 @@ public class ProcessadorEnvioEmail {
         // que tenha vindo dos anexos da nota.
         int copiados = anexoNotaService.copiarAnexos(solicitacao, parametro);
         int gerados = documentosNotaService.anexarSeHabilitado(solicitacao, parametro)
-                + relatorioAdicionalService.anexarSeConfigurado(solicitacao, parametro);
-
-        if (parametro != null && parametro.isEnviarBoleto())
-            Log.info(getClass(), "NUENVIO=" + solicitacao.getNuEnvio() + ": BOLETO = 'S', mas o envio de boleto ainda não foi implementado.");
+                + relatorioAdicionalService.anexarSeConfigurado(solicitacao, parametro)
+                + boletoService.anexarSeHabilitado(solicitacao, parametro);
 
         List<Anexo> anexos = anexoService.buscarAnexos(solicitacao.getNuEnvio());
 
