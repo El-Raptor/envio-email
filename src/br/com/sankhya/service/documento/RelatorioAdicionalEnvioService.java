@@ -9,13 +9,15 @@ import br.com.sankhya.repository.RelatorioRepository;
 import br.com.sankhya.service.RelatorioService;
 import br.com.sankhya.util.JdbcUtil;
 import br.com.sankhya.util.Log;
+import com.sankhya.util.ExceptionNavigator;
 
 import java.math.BigDecimal;
 import java.util.Collections;
 
 /**
  * Relatório formatado adicional do parâmetro (AD_TCPPAR.NURFE), gerado com o NUNOTA do
- * envio como parâmetro e anexado ao envio. Independe do flag NOTA.
+ * envio no parâmetro PK_NUNOTA do relatório e anexado ao envio (AUTOMATICO = 'S').
+ * Independe do flag NOTA.
  *
  * Nome do arquivo: "{TSIRFE.PREFIXOANEXO ou DESCRICAO}_{NUNOTA}.pdf"
  * (sem nenhum dos dois: "Relatorio_{NURFE}_{NUNOTA}.pdf"). Mesmo nome já anexado é substituído.
@@ -56,9 +58,15 @@ public class RelatorioAdicionalEnvioService {
         if (nota == null)
             throw new Exception("Nota " + nuNota + " vinculada ao envio não foi encontrada.");
 
-        byte[] pdf = relatorioService.gerarPdfSankhya(nuRfe, nuNota, nota.getCodUsu());
+        // Relatório adicional recebe a nota no parâmetro PK_NUNOTA (a NF-e usa NUNOTA)
+        byte[] pdf;
+        try {
+            pdf = relatorioService.gerarPdfSankhya(nuRfe, RelatorioService.PARAM_PK_NUNOTA, nuNota, nota.getCodUsu());
+        } catch (Exception e) {
+            throw new Exception("[Relatório " + nuRfe + "] " + ExceptionNavigator.getLastNotEmptyMessage(e), e);
+        }
         if (pdf == null || pdf.length == 0)
-            throw new Exception("O relatório " + nuRfe + " não gerou conteúdo para a nota " + nuNota + ".");
+            throw new Exception("[Relatório " + nuRfe + "] O relatório não gerou conteúdo para a nota " + nuNota + ".");
 
         String nomeBase = JdbcUtil.comSessao(jdbc -> relatorioRepository.buscarNomeAnexo(jdbc, nuRfe));
         String nome = nomeArquivo(nomeBase, nuRfe, nuNota);

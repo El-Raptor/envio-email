@@ -38,14 +38,17 @@ public class GeradorBoletoNota {
     }
 
     /**
-     * @return PDF com todos os boletos em aberto da nota (um arquivo, várias páginas).
-     * @throws Exception se a nota não tiver boleto gerado ou o Sankhya não gerar o PDF.
+     * @return PDF com todos os boletos em aberto da nota (um arquivo, várias páginas),
+     *         ou null se a nota não tiver título com boleto gerado (ex.: venda à vista, PIX, cartão).
+     * @throws Exception se o Sankhya não conseguir gerar o PDF dos boletos existentes.
      */
     public ArquivoAnexo gerar(BigDecimal nuNota) throws Exception {
         List<BigDecimal> titulos = JdbcUtil.comSessao(jdbc -> financeiroRepository.listarTitulosComBoleto(jdbc, nuNota));
-        if (titulos.isEmpty())
-            throw new Exception("A nota " + nuNota + " não tem boleto gerado (títulos a receber em aberto com "
-                    + "nosso número, código de barras e linha digitável). Gere o boleto antes de enviar o e-mail.");
+        if (titulos.isEmpty()) {
+            Log.info(getClass(), "NUNOTA=" + nuNota + ": nenhum título a receber em aberto com boleto gerado "
+                    + "(nosso número, código de barras e linha digitável); boleto não anexado.");
+            return null;
+        }
 
         Log.info(getClass(), "NUNOTA=" + nuNota + ": gerando PDF dos boletos dos títulos " + titulos);
 

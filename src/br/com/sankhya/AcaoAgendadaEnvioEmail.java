@@ -1,6 +1,8 @@
 package br.com.sankhya;
 
 import br.com.sankhya.jape.core.JapeSession;
+import br.com.sankhya.jape.util.JapeSessionContext;
+import br.com.sankhya.modelcore.auth.AuthenticationInfo;
 import br.com.sankhya.model.ResultadoEnvioEmail;
 import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.EnvioEmailRepository;
@@ -11,6 +13,7 @@ import com.sankhya.util.ExceptionNavigator;
 import org.cuckoo.core.ScheduledAction;
 import org.cuckoo.core.ScheduledActionContext;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -26,6 +29,14 @@ import java.util.List;
  * Para tentar de novo, volte o STATUSENVIO para 'P'.
  */
 public class AcaoAgendadaEnvioEmail implements ScheduledAction {
+
+    /**
+     * Usuário em nome de quem a ação agendada roda. As rotinas nativas de boleto e relatório
+     * exigem um usuário autenticado (AuthenticationInfo), que não existe no agendador.
+     * 0 = SUP. Troque por um usuário de integração, se preferir.
+     */
+    private static final BigDecimal CODUSU_EXECUCAO = BigDecimal.ZERO;
+    private static final String NOMEUSU_EXECUCAO = "SUP";
 
     /** Máximo de envios por execução, para manter a transação do agendador curta. */
     private static final int MAX_ENVIOS_POR_EXECUCAO = 20;
@@ -50,6 +61,7 @@ public class AcaoAgendadaEnvioEmail implements ScheduledAction {
 
         try {
             hnd = JapeSession.open();
+            garantirUsuarioAutenticado();
 
             List<SolicitacaoEnvioEmail> pendentes = JdbcUtil.comSessao(envioRepository::listarPendentes);
             if (pendentes.isEmpty()) {
@@ -76,6 +88,23 @@ public class AcaoAgendadaEnvioEmail implements ScheduledAction {
         } finally {
             JapeSession.close(hnd);
         }
+    }
+
+    /**
+     * Registra um usuário autenticado na thread, quando o agendador não fornece um.
+     * Sem isso, o BoletoHelper falha com "Não existe informação de autenticação disponível".
+     */
+    private void garantirUsuarioAutenticado() {
+        try {
+            if (AuthenticationInfo.getCurrent() != null)
+                return;
+        } catch (Exception semUsuario) {
+            // getCurrent() lança exceção quando não há usuário: segue para registrar
+        }
+        AuthenticationInfo auth = new AuthenticationInfo(NOMEUSU_EXECUCAO, CODUSU_EXECUCAO, BigDecimal.ZERO, 0);
+        auth.makeCurrent();
+        JapeSessionContext.putProperty("usuario_logado", CODUSU_EXECUCAO);
+        JapeSessionContext.putProperty("authInfo", auth);
     }
 
     /** @return true se enviou; false se falhou (e marcou o erro no envio). */

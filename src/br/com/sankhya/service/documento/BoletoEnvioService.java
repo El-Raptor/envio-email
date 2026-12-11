@@ -4,6 +4,7 @@ import br.com.sankhya.model.ArquivoAnexo;
 import br.com.sankhya.model.ParametroEnvioModel;
 import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.util.Log;
+import com.sankhya.util.ExceptionNavigator;
 
 import java.util.Collections;
 
@@ -25,7 +26,7 @@ public class BoletoEnvioService {
         this.anexador = anexador;
     }
 
-    /** @return 1 se anexou o boleto; 0 se BOLETO = 'N', sem parâmetro ou envio sem nota. */
+    /** @return 1 se anexou o boleto; 0 se BOLETO = 'N', sem parâmetro, envio sem nota ou nota sem boleto gerado. */
     public int anexarSeHabilitado(SolicitacaoEnvioEmail solicitacao, ParametroEnvioModel parametro) throws Exception {
         if (parametro == null || !parametro.isEnviarBoleto())
             return 0;
@@ -35,7 +36,14 @@ public class BoletoEnvioService {
             return 0;
         }
 
-        ArquivoAnexo boleto = gerador.gerar(solicitacao.getNuNota());
+        ArquivoAnexo boleto;
+        try {
+            boleto = gerador.gerar(solicitacao.getNuNota());
+        } catch (Exception e) {
+            throw new Exception("[Boleto] " + ExceptionNavigator.getLastNotEmptyMessage(e), e);
+        }
+        if (boleto == null)
+            return 0; // nota sem boleto gerado: o e-mail segue sem boleto
         int gravados = anexador.anexarNoEnvio(solicitacao.getNuEnvio(), Collections.singletonList(boleto));
         Log.info(getClass(), "NUENVIO=" + solicitacao.getNuEnvio() + ": boleto anexado como " + boleto.getNome());
         return gravados;

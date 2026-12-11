@@ -7,6 +7,7 @@ import br.com.sankhya.model.SolicitacaoEnvioEmail;
 import br.com.sankhya.repository.NotaRepository;
 import br.com.sankhya.util.JdbcUtil;
 import br.com.sankhya.util.Log;
+import com.sankhya.util.ExceptionNavigator;
 
 import java.util.List;
 
@@ -41,7 +42,12 @@ public class DocumentosNotaEnvioService {
         if (nota == null)
             throw new Exception("Nota " + solicitacao.getNuNota() + " vinculada ao envio não foi encontrada.");
 
-        List<ArquivoAnexo> documentos = gerador.gerar(nota);
+        List<ArquivoAnexo> documentos;
+        try {
+            documentos = gerador.gerar(nota);
+        } catch (Exception e) {
+            throw new Exception("[NF " + solicitacao.getNuNota() + "] " + ExceptionNavigator.getLastNotEmptyMessage(e), e);
+        }
         int gravados = anexador.anexarNoEnvio(solicitacao.getNuEnvio(), documentos);
         Log.info(getClass(), "NUENVIO=" + solicitacao.getNuEnvio() + ": " + gravados + " documento(s) da NF anexado(s).");
         return gravados;

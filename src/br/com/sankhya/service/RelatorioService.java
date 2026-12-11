@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Serviço responsável pela geração de relatórios formatados em PDF através do sistema Sankhya.
+ * Geração de relatórios formatados do Sankhya em PDF.
  *
  * <p><strong>Compatibilidade:</strong> Sankhya OM 4.35b128</p>
  *
@@ -18,27 +18,34 @@ import java.util.List;
  */
 public class RelatorioService {
 
+    /** Nome do parâmetro do relatório da NF-e (modelo de nota da TOP). */
+    public static final String PARAM_NUNOTA = "NUNOTA";
+    /** Nome do parâmetro do relatório adicional do parâmetro de envio (AD_TCPPAR.NURFE). */
+    public static final String PARAM_PK_NUNOTA = "PK_NUNOTA";
+
     /**
-     * Gera o arquivo PDF de um relatório formatado do Sankhya com base no número da nota fiscal.
-     * <p>
-     * O método constrói os parâmetros necessários (NUNOTA) e aciona o helper de
-     * agendamento de relatórios do núcleo do sistema para obter o arquivo em array de bytes.
-     *
-     * @param nuRfe  Número de identificação do relatório formatado (NURFE).
-     * @param nuNota Número único da Nota Fiscal, passado como parâmetro para o relatório.
-     * @param codUsu Código numérico do usuário que está solicitando a geração do relatório.
-     * @return Um array de bytes contendo o relatório gerado em formato PDF.
-     * @throws Exception Caso o NURFE não seja fornecido, ou ocorram erros de formatação no helper.
+     * Gera o PDF passando a nota no parâmetro {@value #PARAM_NUNOTA} (relatório da NF-e).
      */
     public byte[] gerarPdfSankhya(BigDecimal nuRfe, BigDecimal nuNota, BigDecimal codUsu) throws Exception {
-        if (nuRfe == null) {
+        return gerarPdfSankhya(nuRfe, PARAM_NUNOTA, nuNota, codUsu);
+    }
+
+    /**
+     * Gera o PDF de um relatório formatado passando a nota no parâmetro informado.
+     *
+     * @param nuRfe          Relatório formatado (NURFE).
+     * @param nomeParametro  Nome do parâmetro da nota no relatório (ex.: "NUNOTA", "PK_NUNOTA").
+     * @param nuNota         Número único da nota.
+     * @param codUsu         Usuário que gera o relatório.
+     */
+    public byte[] gerarPdfSankhya(BigDecimal nuRfe, String nomeParametro, BigDecimal nuNota, BigDecimal codUsu)
+            throws Exception {
+        if (nuRfe == null)
             throw new Exception("Número do relatório (NURFE) não encontrado para a nota " + nuNota);
-        }
 
         List<AgendamentoRelatorioHelper.ParametroRelatorio> params = new ArrayList<>();
         params.add(new AgendamentoRelatorioHelper.ParametroRelatorio(
-                "NUNOTA", BigDecimal.class.getName(), nuNota
-        ));
+                nomeParametro, BigDecimal.class.getName(), nuNota));
 
         EntityFacade dwfFacade = EntityFacadeFactory.getDWFFacade();
         return AgendamentoRelatorioHelper.getPrintableReport(nuRfe, params, codUsu, dwfFacade);
